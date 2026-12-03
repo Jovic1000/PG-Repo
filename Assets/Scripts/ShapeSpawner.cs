@@ -20,6 +20,7 @@ public class ShapeSpawner : MonoBehaviour
     public TerrainType[] regions;    // fill this in the Inspector, LOWEST first 
 
     [SerializeField] float m_size;
+    [SerializeField] SeedManager m_seedM;
 
     [Range(1, 8)] public int octaves;
 
@@ -45,12 +46,12 @@ public class ShapeSpawner : MonoBehaviour
         if (m_size < 0f) { m_size = 0f; }
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    [ContextMenu("Generate Land")]
+    public void GenerateLand()
     {
         changer = new TextureChange();
 
-        m_noiseMap = Noise.GenerateNoiseMap(m_width, m_height, 23, scale, octaves, persistence, lacunarity, new Vector2(1, 1));
+        m_noiseMap = Noise.GenerateNoiseMap(m_width, m_height, m_seedM.GetSeed(), scale, octaves, persistence, lacunarity, new Vector2(1, 1));
 
         MeshData data = MeshGenerator.GenerateTerrainMesh(m_noiseMap, m_size);
 

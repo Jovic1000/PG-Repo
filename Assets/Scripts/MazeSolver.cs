@@ -4,6 +4,7 @@ using UnityEngine;
 public class MazeSolver : MonoBehaviour
 {
     public MazeGeneration generator;
+    public Transform parentObject;
 
     [Header("Markers")]
     public GameObject startMarkerPrefab;
@@ -24,9 +25,26 @@ public class MazeSolver : MonoBehaviour
         Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left
     };
 
+    [ContextMenu("Clear Children")]
+    void ClearChildren()
+    {
+        while (parentObject.childCount > 0)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(parentObject.GetChild(0).gameObject);
+            }
+            else
+            {
+                DestroyImmediate(parentObject.GetChild(0).gameObject);
+            }
+        }
+    }
+
     //Call this AFTER the maze has been Generated
     public void Solve()
     {
+        ClearChildren();
         ComputateDistances();
         PlaceMarkers();
         BuildPath();

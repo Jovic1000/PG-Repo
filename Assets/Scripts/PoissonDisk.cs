@@ -1,72 +1,112 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Vector2 = System.Numerics.Vector2;
 
 public static class PoissonDisk
 {
-    public static List<Vector2> Generate(float width, float height, float radius, int tries, int seed)
+     public static List<Vector2> Generate(float width, float height, float radius, int attempts, int seed)
     {
         System.Random prng = new System.Random(seed);
-        List<Vector2> points = new List<Vector2>();
-        List<Vector2> active = new List<Vector2>();
+        List<Vector2> points = new();
+        List<Vector2> active = new();
 
-        // 1. the first point: x = (float)prng.NextDouble() * width, y the same with height
-        // 2. add it to points AND to active
-        // 3. the main loop (below)
-
+        // Initialize for Grid
         float cellSize = radius / Mathf.Sqrt(2);
-        int cols = Mathf.CeilToInt(width / cellSize);     // CeilToInt rounds UP
-        int rows = Mathf.CeilToInt(height / cellSize);
-        int[,] grid = new int[cols, rows];
+        int columns = Mathf.Max(1, Mathf.CeilToInt(width / cellSize));
+        int rows = Mathf.Max(1, Mathf.CeilToInt(height / cellSize));
+        int[,] grid = new int[columns, rows];
 
-        // fill every cell with -1
+        for (int c = 0; c < columns; c++)
+        {
+            for (int r = 0; r < rows; r++)
+            {
+                // fill every cell with -1
+                grid[c, r] = -1;
+            }
+        }
 
-        // whenever you keep a point p:
-        //   points.Add(p);  active.Add(p);
-        //   grid[(int)(p.x / cellSize), (int)(p.y / cellSize)] = points.Count - 1;
+        // first point coordinates
+        float startX = (float)prng.NextDouble() * width;
+        float startY = (float)prng.NextDouble() * height;
 
+        Vector2 firstPoint = new(startX, startY);
+
+        points.Add(firstPoint);
+        active.Add(firstPoint);
+
+        int startCol = Mathf.Clamp((int)(startX / cellSize), 0, columns - 1);
+        int startRow = Mathf.Clamp((int)(startY / cellSize), 0, rows - 1);
+        grid[startCol, startRow] = 0;
+
+        float radiusSq = radius * radius;
 
         while (active.Count > 0)
         {
-            int i = prng.Next(active.Count);           // a random active point
-            Vector2 centre = active[i];
-            bool found = false;
+            int activeIndex = prng.Next(active.Count); // random active point
+            Vector2 centre = active[activeIndex];
+            bool foundCandidate = false;
 
-            for (int t = 0; t < tries; t++)
+            for (int t = 0; t < attempts; t++)
             {
-                // angle: (float)prng.NextDouble() * Mathf.PI * 2
-                // distance: radius + (float)prng.NextDouble() * radius      (radius to 2 x radius)
-                // Vector2 candidate = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
-                // outside the area?  continue
-                // far enough?  keep it (points AND active), found = true, break
+                float angle = (float)prng.NextDouble() * Mathf.PI * 2;
+                float distance = radius + (float)prng.NextDouble() * radius; // radius to 2 startX radius
+                Vector2 candidate = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+
+                if(candidate.X < 0f || candidate.X >= width || candidate.Y < 0f || candidate.Y >= height)
+                {
+                    continue;
+                }
+
+                int cx = (int)(candidate.X / cellSize); // cx, cy - candidateX, and candidatey respectively
+                int cy = (int)(candidate.Y / cellSize);
+
+                int minX = Mathf.Max(0, cx - 2);
+                int maxX = Mathf.Min(columns - 1, cx + 2);
+                int minY = Mathf.Max(0, cy - 2);
+                int maxY = Mathf.Min(rows - 1, cy + 2);
+
+                bool isValid = true;
+
+                for (int w = minX; w <= maxX && isValid; w++)
+                {
+                    for (int h = minY; h <= maxY; h++)
+                    {
+                        int pointIndex = grid[w, h];
+                        // Skip cells outside the grid
+                        if(pointIndex != -1)
+                        {
+                            if (Vector2.DistanceSquared(candidate, points[pointIndex]) < radiusSq)
+                            {
+                                isValid = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (isValid)
+                {
+                    points.Add(candidate);
+                    active.Add(candidate);
+                    grid[cx, cy] = points.Count - 1;
+                    foundCandidate = true;
+                    break;
+                }
             }
 
-            if (!found) active.RemoveAt(i);            // no room left round it
-
+            if (!foundCandidate)
+            {
+                active.RemoveAt(activeIndex);
+            }
         }
-            return points;
+        return points;
     }
-
+    // Dart Throwing Check
     static bool IsFarEnoughSlow(Vector2 candidate, List<Vector2> points, float radius)
     {
-        // for every point p in points:
-        //     if Vector2.Distance(candidate, p) < radius: return false
+        foreach (Vector2 p in points)
+        {
+            if (Vector2.Distance(candidate, p) < radius) return false;
+        }
         return true;
     }
-
-    static private void CreateGrid(float radius, int width, int height)
-    {
-
-    }
-
-    // the candidate's cell
-    int cx = (int)(candidate.x / cellSize);
-    int cy = (int)(candidate.y / cellSize);
-
-    // loop x from cx - 2 to cx + 2, y from cy - 2 to cy + 2   (the 5 x 5 block)
-    //   skip cells outside the grid  (Mathf.Max(0, ...) and Mathf.Min(cols - 1, ...))
-    //   int index = grid[x, y];
-    //   if index is not -1 and points[index] is closer than radius: return false
-    // return true
-
-
 }

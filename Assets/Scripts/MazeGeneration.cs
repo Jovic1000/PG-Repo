@@ -1,14 +1,18 @@
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 
 public class MazeGeneration : MonoBehaviour
 {
 
+    public Transform parentObject;
+
     [Header("Maze settings")]
     public int width = 21;    // MUST be odd
     public int height = 21;    // MUST be odd
-    public int seed = 23;
+
+    [SerializeField] SeedManager m_seedM;
 
     [Header("Prefabs")]
     public GameObject wallPrefab;
@@ -35,12 +39,29 @@ public class MazeGeneration : MonoBehaviour
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    [ContextMenu("Generate Maze")]
+    public void Init()
     {
+        ClearChildren();
         Generate();
         solver.Solve();
     }
 
+    [ContextMenu("Clear Children")]
+    private void ClearChildren()
+    {
+        while (parentObject.childCount > 0)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(parentObject.GetChild(0).gameObject);
+            }
+            else
+            {
+                DestroyImmediate(parentObject.GetChild(0).gameObject);
+            }
+        }
+    }
     public void Generate()
     {
         ClearTiles();
@@ -64,7 +85,7 @@ public class MazeGeneration : MonoBehaviour
     void CarveMaze()
     {
         // B1. CREATE the random generator ONCE:
-        System.Random rng = new(seed);
+        System.Random rng = new(m_seedM.GetSeed());
 
         // B2. CREATE the stack (Mike's breadcrumb trail):
         Stack<Vector2Int> stack = new();
