@@ -1,5 +1,3 @@
-using Unity.Mathematics;
-using Unity.VisualScripting;
 using UnityEngine;
 [RequireComponent (typeof(MeshFilter))]
 [RequireComponent(typeof(MeshRenderer))]
